@@ -2,7 +2,7 @@
 
 ## Code review processes
 - Open the project branch and check the app works + linting check with tools
-- Review the code and leave comments if something needs attention according to the course's checklist
+- Review the code and leave comments if something needs attention according to the course's checklist (functionality, design, complexity, naming, comments, documentation)
 - Be constructive and find positives too
 - Request changes or validate the code  
 More details and tips [here](https://github.com/swent-epfl/public/blob/main/project/README.md#reviewing-code)
