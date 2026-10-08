@@ -23,3 +23,34 @@ More details and tips [here](https://github.com/swent-epfl/public/blob/main/proj
 
 ## Usage of AI
 - Agents might be used to help with coding, testing, and documentation according to the course policy. Mention contributions and own the result.
+
+## Coding conventions
+
+### Language, naming and formatting
+
+- Use Kotlin and Jetpack Compose.
+- Use descriptive English names.
+- Use `PascalCase` for classes, interfaces, and UI composables: `AuthViewModel`, `WorkspaceRepository`, `HomeScreen`.
+- Use `camelCase` for ordinary functions and properties: `signInWithGoogle`, `currentFolderId`.
+- Use `UPPER_SNAKE_CASE` for constants.
+- Use names that describe responsibilities, such as `Screen`, `ViewModel`, and `Repository`.
+- Let **ktfmt** handle formatting rather than manually choosing indentation and line wrapping. Run `./gradlew ktfmtFormat` to format and `./gradlew ktfmtCheck` to verify.
+
+### Architecture and state
+
+- Follow MVVM: screens display state and forward user actions; ViewModels manage screen state; repositories manage data access.
+- ViewModels depend on repository **interfaces**, not concrete implementations.
+- Keep Firebase access inside the model/repository layer.
+- Supply repository dependencies from outside the ViewModel so tests can replace them with fakes.
+- Keep mutable screen state private and expose read-only state, such as `StateFlow`.
+- Use coroutines for asynchronous operations. Blocking network or disk operations must not run on the main thread.
+- Represent loading and failures explicitly so the UI can respond appropriately.
+
+### Tests and quality checks
+
+- All new code must come with unit tests, as required by the repository rules.
+- Add UI or integration tests where needed to verify user interactions and data access.
+- Test observable behaviour, including relevant error cases.
+- Before submitting, run `./gradlew check` and `./gradlew ktfmtCheck`.
+- Run relevant device/emulator tests separately. 
+- Resolve failing CI checks before merging.
