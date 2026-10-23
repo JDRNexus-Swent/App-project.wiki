@@ -3,6 +3,7 @@
 - [Figma — current mockups](https://www.figma.com/design/ZjG9mZc75jXXEqUHVstTES/App-design?node-id=0-1)
 - [Scrum board — product and sprint backlogs](https://github.com/orgs/JDRNexus-Swent/projects/1)
 - [Team Collaboration Decisions — reviews, communication, naming and meetings](https://github.com/JDRNexus-Swent/App-project/wiki/Team%E2%80%90Collaboration%E2%80%90Decisions)
+- [Data Architecture & Conventions (Firestore)](https://github.com/JDRNexus-Swent/App-project/wiki/Data-Architecture-&-Conventions-(Firestore))
 
 ## Architecture Diagram
 
