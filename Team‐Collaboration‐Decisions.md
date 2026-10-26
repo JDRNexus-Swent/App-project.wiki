@@ -4,7 +4,11 @@
 - Open the project branch and check the app works + linting check with tools
 - Review the code and leave comments if something needs attention according to the course's checklist (functionality, design, complexity, naming, comments, documentation)
 - Be constructive and find positives too
-- Request changes or validate the code  
+- Request changes or validate the code
+- Authors assign themselves to their PRs and request a reviewer on GitHub when ready. Reviewers should respond promptly; authors should address feedback promptly and ask on Discord if a discussion is needed.
+- Request review from teammates who depend on a changed interface. Peer reviewers can review implementation code. Get at least one teammate approval and passing CI before merging.
+- Write reviews in English. Comment on specific code and its effect, ask questions when intent is unclear, and mention what works well.
+
 More details and tips [here](https://github.com/swent-epfl/public/blob/main/project/README.md#reviewing-code)
 
 ## Communication protocol
@@ -14,6 +18,11 @@ More details and tips [here](https://github.com/swent-epfl/public/blob/main/proj
 
 ## Naming conventions
 - Use the standard naming conventions for commits ([see here](https://www.conventionalcommits.org/en/v1.0.0/)) and branches ([see here](https://conventionalbranch.org/))
+
+### Pull request titles and descriptions
+- Title PRs like commits: `<type>[optional scope]: <short description>` (for example, `feat: add group creation`). Use a concise, descriptive outcome.
+- In the description, explain what the change does for users and why, link the related task, and state how it was checked. Mention dependencies or known limitations when they affect reviewers. For UI changes, include a screenshot when useful.
+- Keep the description focused on the feature and observable behavior; implementation details belong in the code and review discussion.
 
 ## Standup meetings
 - Monday & Wednesday evenings
