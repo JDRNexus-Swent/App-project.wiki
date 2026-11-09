@@ -21,6 +21,7 @@
 - Title PRs like commits: `<type>[optional scope]: <short description>` (for example, `feat: add group creation`). Use a concise, descriptive outcome.
 - In the description, explain what the change does for users and why, link the related task, and state how it was checked. Mention dependencies or known limitations when they affect reviewers. For UI changes, include a screenshot when useful.
 - Keep the description focused on the feature and observable behavior; implementation details belong in the code and review discussion.
+- Checkout the PR_TEMPLATE.md
 
 ## Code review processes
 - Open the project branch and check the app works + linting check with tools
