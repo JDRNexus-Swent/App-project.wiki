@@ -64,3 +64,7 @@ More details and tips [here](https://github.com/swent-epfl/public/blob/main/proj
 - Before submitting, run `./gradlew check` and `./gradlew ktfmtCheck`.
 - Run relevant device/emulator tests separately. 
 - Resolve failing CI checks before merging.
+
+### Specific convetions
+- Checkout the other convetions pages for UI, Testing and Firebase usage
+
