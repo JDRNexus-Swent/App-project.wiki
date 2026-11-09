@@ -66,5 +66,5 @@ More details and tips [here](https://github.com/swent-epfl/public/blob/main/proj
 - Resolve failing CI checks before merging.
 
 ### Specific convetions
-- Checkout the other convetions pages for UI, Testing and Firebase usage
+- Checkout the other convetions pages for UI, Testing and Firebase/Data architecture
 
