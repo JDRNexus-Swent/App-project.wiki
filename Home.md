@@ -1,5 +1,6 @@
 ## Project links
 
+- [Figma — M2 version](https://www.figma.com/design/ZjG9mZc75jXXEqUHVstTES/JDRNexus?version-id=2421135586627573764&node-id=841-369) (named version "M2", page "M2": screens grouped by the 6 user flows, plus planned screens)
 - [Figma — current mockups](https://www.figma.com/design/ZjG9mZc75jXXEqUHVstTES/App-design?node-id=0-1)
 - [Scrum board — product and sprint backlogs](https://github.com/orgs/JDRNexus-Swent/projects/1)
 - [Team Collaboration Decisions — reviews, communication, naming and meetings](https://github.com/JDRNexus-Swent/App-project/wiki/Team%E2%80%90Collaboration%E2%80%90Decisions)
