@@ -10,7 +10,7 @@
 
 ## M2 APK
 
-The M2 APK is in the Artifacts section (`jdrnexus-debug-apk`) of this GitHub Actions run on `main`: [Demo APK run 43334419035](https://github.com/JDRNexus-Swent/App-project/actions/runs/43334419035) (commit `0a21dbb`).
+The M2 APK is in the Artifacts section (`jdrnexus-debug-apk`) of this GitHub Actions run on `main`: [Demo APK run 43344045340](https://github.com/JDRNexus-Swent/App-project/actions/runs/43344045340) (commit `f7ae452`).
 
 ## Architecture Diagram (M2)
 
