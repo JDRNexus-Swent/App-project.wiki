@@ -443,6 +443,4 @@ Rules and batch behavior must be tested with the **Firebase emulator** (member /
 - Reading a profile trusts `users/{uid}.groupIds` (1.8), so it inherits the gaps of that document. A modified client can make a GM add any user to their group without an invitation code (see the `users/{userId}` gap above), and a group deleted without `deleteGroup` stays in its members' `groupIds`: in both cases, these users can read each other's profiles. Accepted: a profile holds only what a user chooses to show. Closed together with those gaps.
 ---
 ---
-*Note: The structure and technical constraints detailed in this document were formulated with the help of Claude Sonnet 5.5.*
-
-*Sections 1.9 (images) and 1.10 (planned sessions) were written with the help of Claude Opus 5.5.*
+*Note: The structure and technical constraints detailed in this document were formulated with the help of Claude Sonnet 5.5. and Opus 5.5.*
