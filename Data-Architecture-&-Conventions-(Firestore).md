@@ -5,6 +5,8 @@ This document defines the architectural decisions and invariants of the NoSQL da
 Sections marked **(proposed)** are defaults that still need a team decision. Section 12 lists what is known to be missing
 
 **Out of scope for now:** moving a document between folders, splitting an operation over several batches.
+
+**Not described here:** the game session (`campaign_groups/{groupId}/gm_data`). It is mentioned in some sections (permissions, rules), but its data model and exact behaviour are not documented in this file yet.
  
 ---
 
@@ -19,11 +21,11 @@ All items (text files, character sheets, folders, group roots) are stored in a s
 | `id` | `String` | Document id. Never `""`. |
 | `ownerId` | `String` | The user who owns the document. Only the owner can delete it. |
 | `name` | `String` | Display name. |
-| `type` | `DocumentType` | `FOLDER`, `TEXT`, `CHARACTER`, `GROUP_ROOT`. |
+| `type` | `DocumentType` | `FOLDER`, `TEXT`, `CHARACTER`, `GROUP_ROOT`, `IMAGE` (1.9). |
 | `personalParentId` | `String` | Parent container in the owner's personal space. `""` = personal root. |
 | `placements` | `Map<groupId, Placement>` | **Source of truth** for group placements: at most one entry per group. |
 | `sharedGroupsIds` | `List<String>` | **Derived** from `placements.keys`. Used only for indexing and security rules. |
-| `content` | `String` | Empty for containers. |
+| `content` | `String` | Empty for containers. For an `IMAGE`, the Storage path of its picture (1.9). |
 
 ```
 Placement = { folderId: String, isHidden: Boolean }
@@ -53,10 +55,10 @@ The move from `parentFolderIds` to `placements` is a **breaking change**. Docume
 
 ### 1.6 Group membership list (`users/{userId}`)
 
-`users/{userId}` holds one field, `groupIds: List<String>`: the groups the user belongs to. It is a copy of `participantIds`, kept per user, because security rules cannot search: they read this document to know which groups the caller is in (reading shared documents, dice rolls, activities and shared lore, adding a document to a group).
+`users/{userId}` holds one field, `groupIds: List<String>`: the groups the user belongs to. It is a copy of `participantIds`, kept per user, because security rules cannot search: they read this document to know which groups the caller is in (reading shared documents, dice rolls and activities, adding a document to a group, reading the profile of a user who shares a group with them).
 
 - A user can only read their own document.
-- It must always agree with the `participantIds` of the groups, so it is written **in the same batch** as the group: `createGroup` (the GM), `addUserToGroup` and `removeUserFromGroup` (the user concerned), and `joinGroupWithCode` (the user who joins, see 1.7). The rules refuse the batch otherwise, and refuse any change that disagrees with the groups. One group is added or removed per write.
+- It must always agree with the `participantIds` of the groups, so it is written **in the same batch** as the group: `createGroup` (the GM), `addUserToGroup` and `removeUserFromGroup` (the user concerned), `deleteGroup` (every member), and `joinGroupWithCode` (the user who joins, see 1.7). The rules refuse the batch otherwise, and refuse any change that disagrees with the groups. One group is added or removed per write.
 - Groups created before this field existed are not supported (same policy as 1.5): wipe them, or backfill the field.
 
 ### 1.7 Invitations (`invitations/{code}`)
@@ -71,7 +73,7 @@ A Game Master shares a short code; a signed-in user who knows it adds themselves
 | `campaign_groups/{groupId}.inviteCode` | The group's current code. |
 | `invitations/{code}/redemptions/{uid}` | `{ groupId }`. The "ticket" written by a user when they join with the code. |
 
-- **The code** has 8 characters drawn from a `SecureRandom`, from the alphabet `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no `0/O`, `1/I`, nor `L`). User input is normalized (trimmed, uppercased) and accepted with 6 to 8 characters. Generation and validation live in `InvitationCodes` (pure, tested without the emulator).
+- **The code** has 6 characters drawn from a `SecureRandom`, from the alphabet `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no `0/O`, `1/I`, nor `L`). User input is normalized (trimmed, uppercased) and accepted with 6 to 8 characters (codes of 8 characters were generated before the length became 6). Generation and validation live in `InvitationCodes` (pure, tested without the emulator).
 - **`inviteCode` is not part of `CampaignGroup`.** Only `GroupRepositoryFirestore` reads and writes it. It is absent until the first `createInvitation`, and never `null` or `""`. `updateGroup` writes `toMap()`, which never contains it, so it is not overwritten. `createGroup` writes the whole object, so it must only be used for new groups.
 - **One valid code per group.** The group points to its invitation (`inviteCode`) and the invitation points to its group (`groupId`). The rules refuse a pointer without its target and a target without its pointer (see below).
 
@@ -98,6 +100,54 @@ The repository does not authenticate: the caller passes the user id (like `addUs
 - **Self join** (`isSelfJoin`): a non-GM updates a group only by adding **their own uid** to `participantIds` (exactly one added, none removed, no other field changed). The code used is the group's current `inviteCode` read before the write, never a value typed by the user, so an old code is useless. The redemption must exist after the write (`existsAfter`) and the group must be in `users/{uid}.groupIds` after the write (`getAfter`). The new uid is expected in last position, which is what `arrayUnion` does (same assumption as `isParticipantAdded`).
 - The redemption exists because rules cannot see which code a user typed. Writing it in the **same batch** as the membership turns "this user knows a valid code" into a document the rules can read. The chain is: valid current code, then redemption allowed, then membership allowed. The order of the writes inside the batch does not matter, `existsAfter` reads the final state.
 - Reads of other documents by the rules count towards the limit of document-access calls (20 per batched write). A join makes about 6 to 8, see section 12.
+
+### 1.8 Profiles (`profiles/{userId}`)
+
+`profiles/{userId}` holds the profile a user shows: `username`, `bio` and `pictureUrl` (all `String`, `""` = not set, see 1.3). The document id is the user's uid. It is separate from `users/{userId}`, whose rules only accept `groupIds` (1.6).
+
+- **Only the owner writes it. The owner and the users who share a group with them read it**, so the members of a group see each other's names and pictures. A shared group means a common id in the two users' `users/{uid}.groupIds` (1.6); a user who never joined a group has no users document, and a user who left every group has an empty `groupIds`: both read only their own profile. Other users may only `get` a profile, one document at a time: a query (`list`) is checked against its filters, which cannot prove a shared group, so listing stays the owner's. `ProfileRepository.getProfiles` therefore reads each profile with its own `get`, in parallel, and leaves out a profile it may not read.
+- A user who never saved a profile has no document: `ProfileRepository.getProfile` returns empty fields, and the profile ViewModel shows the sign-up username (Firebase Auth display name) until the first save.
+- `updateProfile` writes `username` and `bio` with a merge: it creates the document on the first save and never overwrites `pictureUrl`.
+- `uploadProfilePicture` needs a saved profile. It shrinks the picked image to a JPEG of at most 256 px, stores it in Firebase Storage at `profilePictures/{userId}.jpg` (a new upload replaces the old file) and saves its download URL in `pictureUrl`. The Storage rules only let the owner read or write that file, as a JPEG under 1 MB; every other path is denied, except the pictures of images (1.9).
+- The rules refuse any other field, a username that is not trimmed or outside 3 to 30 characters, and a bio above 300 characters. The profile ViewModel checks the same limits. Deletion is refused (it comes with account deletion, section 9).
+- **Stats are not stored.** `getProfileStats` counts on the server (`count()`), filtering on the caller as the rules require: groups with `participantIds` containing the user (joined) and also `gameMasterId` equal to the user (created), and the user's own `TEXT` and `CHARACTER` documents (folders and group roots are not files). These filters need no composite index.
+
+### 1.9 Images (`IMAGE` documents and `images/{ownerId}/{fileId}` in Storage)
+
+An image is two parts:
+
+1. the picture, in Firebase Storage at `images/{ownerId}/{fileId}`;
+2. a normal `JDRFile` in `documents/{fileId}` with `type == IMAGE` and `content == "images/{ownerId}/{fileId}"` (the path, never the picture).
+
+Because the second part is a normal document, placements, hiding, sharing and unsharing (sections 4 to 7) work on images unchanged.
+
+- **The path is locked by the Firestore rules.** On create, an `IMAGE` document's `content` must be `'images/' + uid() + '/' + docId`. On update, its `content` never changes; renaming stays allowed (`isOwnEdit`). The stored path can therefore be trusted by the app and by the Storage rules.
+- **Storage rules for `images/{ownerId}/{fileId}`:**
+    - create: only the user `ownerId`, as `image/jpeg`, `image/png` or `image/webp`, at most 10 MiB (10,485,760 bytes, `<=`). No overwrite (`resource == null`) and no metadata update (no `update` rule);
+    - read: the owner, or a signed-in user when `documents/{fileId}` exists, its `type` is `IMAGE`, its `ownerId` equals the `ownerId` of the path, and its `sharedGroupsIds` contains one of the reader's `users/{uid}.groupIds` (1.6). A hidden placement still counts: hidden is a display preference, not a security boundary (5). A user without a `users` document is refused;
+    - delete: only the owner.
+- **Two documents per check.** The read rule reads `documents/{fileId}` and `users/{uid}` with `firestore.get` / `firestore.exists`. Storage rules may read at most two Firestore documents per evaluation (Firebase Blog, "Announcing cross-service Security Rules", 2022-09-22); repeated calls on the same document do not count again.
+- **`ImageRepository` writes the two parts in order:** the picture first, then the document, so a document never points to a missing picture. When the upload stalls or is cancelled, or the document fails, the picture is deleted again. When Storage refuses the upload (for example a second upload with the same id, since a picture is never overwritten), nothing is deleted, so the first upload's picture stays. `deleteImage` deletes the picture, then the document.
+- **Download URLs stay valid.** The rules check who asks for a download URL. After that, anyone holding the URL can load the picture, also after leaving the group, like profile pictures (1.8). Accepted: pictures are not sensitive.
+- **First deploy:** deploying these Storage rules asks once to let Storage read Firestore (cross-service rules).
+- **Emulator:** the Storage emulator reads Firestore under the project given to `firebase emulators:exec --project` (`demo-jdrnexus`), not the project of `google-services.json` that the app writes to. The instrumented Storage rules tests (`storageRules/`) therefore write the documents the rules read directly there, with `StorageEmulatorTestUtils`.
+
+### 1.10 Planned sessions (`campaign_groups/{groupId}/sessions/next` and `map_sessions/{groupId}`)
+
+A Game Master plans the group's next session (one evening of play). A group has at most one, stored in two documents:
+
+| Where | Content | Who reads it |
+|---|---|---|
+| `campaign_groups/{groupId}/sessions/next` | `dateTime` (Timestamp), `placeName`, `coordinates` (GeoPoint), `gameSystem`, `freeSeats`, `showOnMap`, `groupName`, `gameMasterName` | the group's members |
+| `map_sessions/{groupId}`, only while `showOnMap` is true | the fields `MapRepositoryFirestore` reads: `coordinates`, `geohash`, `dateTime`, `title` (the group name), `gameMasterName`, `gameSystem`, `availableSeats` (the free seats); plus `placeName` | every signed-in user |
+
+- **One document id each.** The session's id is always `next` and the listing's id is the group id, so a group can never have two sessions or two listings, and the Map tells a listing of one of the user's own groups by comparing its id with the group id.
+- **`PlannedSessionRepository` writes both in one `WriteBatch`.** `saveNextSession` validates the session (`PlannedSession.validate`), then sets the session and either sets the listing (`showOnMap`) or deletes it. `cancelNextSession` deletes both. When the group is deleted, both are deleted on the server (section 9).
+- **Names are copies.** The repository fills `groupName` and `gameMasterName` when saving and stores them in both documents: the listing is public, and strangers cannot read the GM's profile (1.8); the session keeps the same copy so both documents match. Each copy is cut to 100 characters (`PlannedSession.MAX_TEXT_LENGTH`). The GM's name is their profile `username`, else their Firebase Auth display name, else `"Game Master"`: the Map drops a listing whose `gameMasterName` is blank. A later profile rename only shows at the next save.
+- **Dates** are `LocalDateTime` in the app and Timestamps in Firestore, converted with the phone's time zone, like the Map.
+- **A session whose start has passed counts as none:** `observeNextSession` and `observeNextSessions` leave it out, and the next save replaces it. Its documents stay until then; the Map hides past listings itself. The start is checked each time a snapshot arrives, so a session that starts while it is observed stays until the next change; a screen that needs it gone at the exact time filters by time itself.
+- **Flow errors:** `observeNextSession` ends with a `PlannedSessionException` when its read fails, for example after the user leaves the group or signs out. `observeNextSessions` counts a group whose read is refused (`PERMISSION_DENIED`) as having no session and keeps the others; that group is not watched again until the flow is collected again. Signed out, every group is refused, so it emits an empty list and ends. Other errors end the flow.
+- **Security rules:** members read the session; only the group's GM writes the session and the listing (`isGm`); any signed-in user reads listings; other ids under `sessions` are denied. The rules also check the listing's fields, because every signed-in user downloads it: exactly the fields in the table, `coordinates` a GeoPoint, `dateTime` a Timestamp, `availableSeats` a whole number at 0 or more, and at most 100 characters for `title`, `gameMasterName` and `gameSystem`, 200 for `placeName` and 12 for `geohash`; deleting it needs only the Game Master check. The app keeps to these limits: `PlannedSession.validate` rejects a game system above 100 or a place above 200 characters, `saveNextSession` cuts the copied names to 100, and GeoFire's geohash has 10 characters. The session's fields are not checked: only the GM writes it, for their own group's members, like `gm_data`.
 
 ---
 
@@ -246,7 +296,7 @@ Normally only the owner can write a document. The cascades above write documents
 1. **Unshare (owner or GM):** a document leaves group `G` when `G` is removed from `placements` and `sharedGroupsIds` in the same write. Allowed for the owner, and for the GM of `G` on any document of the group.
 2. **Placement entry change (any member of `G`):** exactly one entry of `placements` changes, in a group the caller belongs to, and the set of groups does not change. This is what lets a cascade reattach other users' documents (new `folderId`) and hide their descendants (`isHidden`).
 
-**Known and accepted limit of exception 2.** The group id is a map key, and the rules cannot extract it from a diff, so they cannot check who changes what, nor what the entry becomes. Any member of `G` can therefore change the placement of any document of `G`: reveal a hidden one, hide a visible one, or point it to another parent. On this path the rules do not check the new parent, nor the "visible child, visible parent" invariant. They still guarantee that nothing else of the document changes: content, name, owner and the list of groups stay out of reach. This is accepted because `isHidden` is not a security boundary (section 5) and every member can already read the document. The effect is limited to display and tree structure.
+**Known and accepted limit of exception 2.** The group id is a map key, and the rules cannot extract it from a diff, so they cannot check who changes what, nor what the entry becomes. Any member of `G` can therefore change the placement of any document of `G`: reveal a hidden one, hide a visible one, or point it to another parent. On this path the rules do not check the new parent, nor the "visible child, visible parent" invariant. They still guarantee that nothing else of the document changes: content, name, owner and the list of groups stay out of reach. This is accepted because `isHidden` is not a security boundary (section 5) and every member can already read the document. The effect is limited to display and tree structure, except for malformed entries (section 12).
 
 **Why it is this broad.** The narrow version (reattach only if the previous parent has left the group, new parent a container of `G`, `isHidden` only from `false` to `true`) needs the rules to name the group whose entry changed, which they cannot do.
 
@@ -257,13 +307,15 @@ Normally only the owner can write a document. The cascades above write documents
 Every cascade has the same shape: **read, decide, write**.
 
 1. **Read:** walk the needed tree one folder at a time (`getGroupFolderFiles` or `getPersonalFolderFiles`).
-2. **Decide:** a pure function, without Firestore, in `CascadeRules.kt`: `planAddition`, `planRemoval`, `planDeletion`. They are tested without the emulator.
+2. **Decide:** a pure function, without Firestore, in `CascadeRules.kt`: `planAddition`, `planRemoval`, `planDeletion`, and `planMemberRemoval`, `planGroupDeletion` for the group lifecycle (section 9, which reads all the group's documents with one query instead of walking the tree). They are tested without the emulator.
 3. **Write:** one batch with targeted updates (and deletes). If the batch would exceed 500 writes, it is **refused** with an explicit error and nothing is written. It is not split: a partial cascade would leave dangling placements.
    `subtreeOf(root, childrenOf)` is the common walk. Its contract: the result starts with `root`, a folder always comes before its content, each file is listed once (so data that loops by mistake does not loop forever), and `childrenOf` is called for **every container of the result**. `planRemoval` relies on the last point.
 
 ### 7.7 Safety net: tolerant reads (not implemented)
 
 Concurrent writes (a player placing a document in a folder at the moment it leaves the group) can still produce a placement whose parent is gone or no longer in the group. Reads should treat such a document as sitting at the group root rather than dropping it, and a later write repairs the placement. This is a fallback, not a replacement for 7.2 to 7.4.
+
+`removeUserFromGroup` and `deleteGroup` (section 9) have the same window: a document shared into the group, or placed in a folder of the removed member, between their read and their write keeps its placement. The other way round, a document unshared or deleted in that window makes the whole batch fail (the rules refuse the stale write, or the document is not found): nothing is written, the screen shows the usual failure, and trying again works.
  
 ---
 
@@ -287,26 +339,36 @@ Concurrent writes (a player placing a document in a folder at the moment it leav
 | Read one invitation by its code (`get`) | n/a | yes | yes | yes (signed in) |
 | List invitations | n/a | no | no | no |
 | Join the group with the current code (1.7) | n/a | n/a (already in) | n/a (already in) | yes (signed in), adds only their own uid |
+| Read the game session (`gm_data`) | n/a | yes | yes | no |
+| Write the game session (`gm_data`) | n/a | yes | no | no |
+| Read the planned session (`sessions/next`, 1.10) | n/a | yes | yes | no |
+| Write the planned session and its listing (`map_sessions/{groupId}`) | n/a | yes | no | no |
+| Read a listing (`map_sessions`) | n/a | yes | yes | yes (signed in) |
+
+A `get` of an id that does not exist (in `documents` or `campaign_groups`), and an `update` of a missing id in `documents`, are allowed to any signed-in user, so the app receives "not found" instead of a denial. It only tells that the id does not exist, and an update never creates a document.
 
 The rules cannot tell who changes a placement entry (see 7.5): "who may hide or reveal" is enforced by the UI, not by the rules. Reattachments are a side effect of unsharing or deleting a container: they are performed on other users' documents by whoever triggers the cascade, through exception 2 of 7.5.
-
-Reattachments are a side effect of unsharing or deleting a container: they are performed on other users' documents by whoever triggers the cascade, and only through the exceptions of 7.5.
 
 A user who left a group can join it again with the same code as long as the GM has not regenerated it (see 1.7). Regenerating the code is the GM's way to close the door.
  
 ---
 
-## 9. Group lifecycle (proposed, not implemented)
+## 9. Group lifecycle
 
-- **Group deletion:** delete the group and its root. Unshare every document of the group (placements for that group removed). Personal documents are never deleted. Today `deleteGroup` only deletes the group document.
-- **Member leaving or being removed:** their documents leave the group (rule 7.2 applies to their containers, so other members' documents are reattached). Their documents stay in their personal space. Today `removeUserFromGroup` only edits `participantIds`.
-- **Account deletion:** their documents are deleted (rule 7.4). Other members' documents under their folders are reattached.
+- **Group deletion** (`deleteGroup`): one batch deletes the group, its root and its invitation, removes the group from the members' `groupIds`, and unshares every document of the group (its placement for that group removed, `planGroupDeletion`). Documents are never deleted: they stay in their owners' personal spaces, with their placements in other groups. Its sub-collections are deleted on the server (below).
+- **Member removed** (`removeUserFromGroup`): one batch edits `participantIds` and the member's `groupIds`, and every document of the member placed in the group leaves it, wherever it sits (`planMemberRemoval`). A document of another owner whose folder leaves is reattached to the nearest folder above it that stays (the group root if none), and follows the hidden rule of 7.2. `planMemberRemoval` applies rule 7.2 (`planRemoval`) from each document of the member whose folder in the group is not theirs, and writes all the results in one batch. The member's documents stay in their personal space.
+- Both operations read the group's documents with one query **from the server**: the local cache only holds what the device has already read, so a cascade planned on it could miss documents. Offline, the operation fails and nothing is written. Beyond the batch limit (section 10), it fails with `TooManyDocumentsException` and nothing is written.
+- **Account deletion** (proposed, not implemented): their documents are deleted (rule 7.4). Other members' documents under their folders are reattached.
 - **GM change:** authorization follows `gameMasterId`, so the `ownerId` of the root is irrelevant.
+- **Server cleanup (implemented, Cloud Functions in `functions/index.js`):** Firestore never deletes a document's sub-collections, and no client may delete them: dice rolls and activities are never deleted, and a deleted group has no member left. Two functions run on the server after a deletion, with the Admin SDK, which the rules do not apply to:
+  - `deleteGroupData`, after `campaign_groups/{groupId}` is deleted: deletes everything under the group (`dice_rolls`, `activities`, `gm_data`, `gm_lore`, `sessions`, and any later sub-collection) and the Map listing `map_sessions/{groupId}`.
+  - `deleteInvitationData`, after `invitations/{code}` is deleted (with its group, or when the code is regenerated): deletes its `redemptions`.
+  - They run a few seconds after the deletion. Meanwhile these documents are already unreadable, since `deleteGroup` removes the group from its members' `groupIds` in the same batch (a group deleted alone, see section 12, stays readable to its members), except the Map listing, which any signed-in user still reads; the function deletes it first. A failed run is not retried: what it did not delete stays, readable by every signed-in user only if the listing itself could not be deleted. A member removed from a group keeps their dice rolls and activities in it, as the group's history.
 ---
 
 ## 10. Limits
 
-- A `WriteBatch` holds at most 500 writes. Every cascade (`addItemToGroup` with content, `setItemHidden` when hiding, `removeItemFromGroup`, `deleteFile` on a folder) counts its writes up front and refuses beyond the limit with an explicit message, rather than commit partially. For a deletion, the count is the deleted documents plus the updated ones.
+- A `WriteBatch` holds at most 500 writes. Every cascade (`addItemToGroup` with content, `setItemHidden` when hiding, `removeItemFromGroup`, `deleteFile` on a folder, `removeUserFromGroup`, `deleteGroup`) counts its writes up front and refuses beyond the limit with an explicit message, rather than commit partially. For a deletion, the count is the deleted documents plus the updated ones.
 - Security rules limit document-access calls per request (see the risk in 7.5).
 - A single document is limited to 1 MiB.
 ---
@@ -316,49 +378,71 @@ A user who left a group can join it again with the same code as long as the GM h
 | Invariant | Rules | Repository | UI | Test |
 |---|---|---|---|---|
 | One placement per group | structure | yes | | yes |
-| `placements.keys == sharedGroupsIds` | yes | targeted updates write both | | yes (after each operation) |
+| `placements.keys == sharedGroupsIds` | yes | targeted updates write both | | yes (after each operation), rules tests |
 | `updateFile` never writes placements | | yes | | yes |
-| Parent is a container | yes | yes | yes | yes |
-| Parent is in the same group | yes (via `getAfter`) | yes | | yes |
-| Visible child has a visible parent | yes | yes | | yes |
-| Only owner deletes | yes | | yes | emulator |
-| GM can unshare others' docs | exception 7.5.1 | yes | | emulator |
-| Reattach after unshare / delete | yes, broad (7.5, exception 2) | yes | | emulator |
-| `users/{uid}.groupIds` agrees with `participantIds` | yes | same batch | | emulator |
+| Parent is a container | yes (creation and sharing; not entry changes, 7.5) | yes | yes | yes, rules tests |
+| Parent is in the same group | yes (via `getAfter`; creation and sharing; not entry changes, 7.5) | yes | | yes, rules tests |
+| Visible child has a visible parent | yes (creation and sharing; not entry changes, 7.5) | yes | | yes, rules tests |
+| Only owner deletes | yes | | yes | emulator, rules tests |
+| GM can unshare others' docs | exception 7.5.1 | yes | | emulator, rules tests |
+| Reattach after unshare / delete | yes, broad (7.5, exception 2) | yes | | emulator, rules tests |
+| `users/{uid}.groupIds` agrees with `participantIds` | yes | same batch | | emulator, rules tests |
 | Unshare and delete follow the same reattachment rules | | pure functions in `CascadeRules.kt` | | yes |
-| `GROUP_ROOT` immutable | yes | yes | yes | emulator |
-| Group and root names stay equal | | batch | | yes |
+| A removed member's documents leave the group, others' are reattached; a deleted group leaves no placement | yes (7.5 exceptions, GM) | same batch as the membership change or the deletion (section 9) | | emulator (repository), rules tests, pure functions |
+| `GROUP_ROOT` immutable | yes | yes | yes | emulator, rules tests |
+| Group and root names stay equal | yes (`getAfter`, same batch) | batch | | yes, rules tests |
 | Personal queries exclude `GROUP_ROOT` | | single filter | | yes |
 | `isHidden` filtering | no (not a boundary) | none (view model) | single function | yes |
 | Batch size limit | | yes | | yes |
-| Invitation and `inviteCode` point to each other (no ghost code) | yes (`getAfter` both ways, 1.7) | transaction / same batch | | emulator (repository, no rules) |
+| Invitation and `inviteCode` point to each other (no ghost code) | yes (`getAfter` both ways, 1.7) | transaction / same batch | | emulator (repository), rules tests |
 | One valid code per group | yes | transaction (`createInvitation`) | | emulator (repository, no rules) |
-| Old code stops working after regeneration | yes (redemption needs the current code) | delete + create in one batch | | emulator (repository, no rules) |
-| Join writes redemption, `participantIds` and `groupIds` together | yes (`existsAfter`, `getAfter`) | same batch | | emulator (repository, no rules) |
-| Join adds only the current user | yes (`isSelfJoin`) | `arrayUnion(userId)` | | emulator (repository, no rules) |
-| Only the GM writes `inviteCode` and invitations | yes | checked before writing | | emulator (repository, no rules) |
-| Invitations cannot be listed | yes | | | not tested yet |
+| Old code stops working after regeneration | yes (redemption needs the current code) | delete + create in one batch | | emulator (repository), rules tests (redemption) |
+| Join writes redemption, `participantIds` and `groupIds` together | yes (`existsAfter`, `getAfter`) | same batch | | emulator (repository), rules tests |
+| Join adds only the current user | yes (`isSelfJoin`) | `arrayUnion(userId)` | | emulator (repository), rules tests |
+| Only the GM writes `inviteCode` and invitations | yes | checked before writing | | emulator (repository), rules tests |
+| Groups: created with their root and the creator's membership; only the GM edits, adds or removes others and deletes; a participant may leave; the GM cannot be removed | yes | same batch | | rules tests |
+| Invitations cannot be listed | yes | | | rules tests |
 | Already member refused before any write | | yes (`users/{uid}.groupIds`) | | emulator |
 | Code generation: alphabet, length, normalization | | pure functions (`InvitationCodes`) | | yes |
+| Only the owner writes their profile; only they and the users sharing a group with them read it | yes | | | emulator |
+| Profile username trimmed, 3 to 30 characters; bio at most 300 | yes | | view model | emulator |
+| Profile update never overwrites `pictureUrl` | | merge of `username` and `bio` only | | emulator |
+| Only the owner reads and writes their picture, a JPEG under 1 MB | yes (Storage rules) | | | Storage emulator (instrumented) |
+| An `IMAGE` document points to its own picture, path never changes | yes | | | rules tests |
+| Image picture: owner creates (JPEG/PNG/WebP, at most 10 MiB, no overwrite) and deletes; members of a sharing group read | yes (Storage rules) | | | Storage emulator (instrumented) |
+| Picture shrunk to 256 px, replaced on upload, needs a saved profile | | yes | | Storage emulator (instrumented) |
+| Dice rolls and activities: added by a member under their own `userId`, server timestamp, never edited | yes | | | rules tests |
+| Game session (`gm_data`): members read, the GM writes | yes | | | rules tests |
+| Planned session: members read, only the GM writes it and its listing; any signed-in user reads listings | yes | | | rules tests, emulator |
+| One planned session and one listing per group | yes (fixed ids) | fixed ids | | emulator, rules tests |
+| Session and listing saved, unpublished and cancelled together | | same batch | | emulator |
+| Listing has the fields the Map reads and a non-blank `gameMasterName` | exact fields, types and lengths | yes | | emulator (read back through `MapRepositoryFirestore`), rules tests |
+| A deleted group's sub-collections and Map listing, and a deleted invitation's redemptions, are deleted | | Cloud Functions | | Functions emulator (`GroupCleanupFunctionsTest`) |
+| Any other collection denied | yes | | | rules tests |
 
-Rules and batch behavior must be tested with the **Firebase emulator** (member / non-member / GM / owner), not only with mocks.
+Rules and batch behavior must be tested with the **Firebase emulator** (member / non-member / GM / owner), not only with mocks. "Rules tests" are the classes of `app/src/test/.../firestoreRules/`, one per collection or group of related rules: each sends requests as signed-in users and checks that the rules allow them, or deny them and write nothing.
  
 ---
 
 ## 12. Known gaps
 
-- `deleteGroup` and `removeUserFromGroup` do not apply the cascade rules (section 9).
 - `updateGroup` writes `participantIds` from the group it is given: a member added at the same moment can be overwritten (same problem `updateFile` used to have).
 - Tolerant reads (7.7) are not implemented yet.
 - The client does not check who calls an operation: this is the job of the security rules.
 - Moving documents between folders is not supported yet.
 - Placement entry changes are open to any member of the group (7.5, exception 2).
-- The invitation rules (1.7) have no rules tests yet: the repository tests run on the emulator without the security rules. Rules tests that load `firestore.rules` with signed-in users come with the test refactor. Until then, the "denied" cases (listing, old code, adding another user, another field, non-GM) are not verified automatically.
+- A placement entry change does not check the entry's shape (`isPlacement`), unlike creation and sharing. A member can write an entry such as `{ folderId: "x", isHidden: "yes" }`: the app then cannot read the document, which disappears from every list, its owner's included, and can no longer be opened. It also makes `removeUserFromGroup` and `deleteGroup` fail on every try for that group, since they read all the group's documents (section 9): its Game Master can then neither remove that player nor delete the group. The rules cannot tell which entry changed (`affectedKeys()` is a set, and the language has no loops), so the fix checks each entry by position, up to a maximum number of groups per document to choose.
+- `users/{userId}` does not check who writes it: any signed-in user may write any users document, as long as `groupIds` follows `participantIds` (one group added if the user is a participant after the write, one removed if they no longer are). This is needed by the GM's operations on other members, which write those members' users documents: adding a player (`addUserToGroup`), banning one (`removeUserFromGroup`) and deleting the group (`deleteGroup`). `removeUserFromGroup` and `deleteGroup` are used by the group management screen; `addUserToGroup` is not wired to a screen yet. A modified client could let a GM add a user to their group without an invitation code. Accepted, since it can only make `groupIds` consistent with the groups; `uid() == userId` would close it, but would also block these GM operations.
 - The join makes about 6 to 8 document-access calls in the rules (limit: 20 per batched write). The emulator does not apply the limit: to check once on a real Firestore project.
-- Deleting or regenerating an invitation does not delete its `redemptions` subcollection (Firestore never cascades): the documents stay as harmless orphans. To handle with the group lifecycle (9).
-- `deleteGroup` does not delete the group's invitation: the code stays known but points to nothing. Under the security rules, a join with that code is refused (`PERMISSION_DENIED`) and reported as `NETWORK`, not `GROUP_NOT_FOUND`. `deleteGroup` could delete the invitation in its own batch (the delete rule allows it, since the group still exists before the batch), so the code really stops existing.
+- The server cleanup of section 9 only runs once the functions are deployed (`firebase deploy --only functions`, Blaze plan). Groups and invitations deleted before that keep their sub-collections, and those groups their Map listing; nothing deletes them afterwards.
+- The rules let the GM delete a group alone: the `campaign_groups` delete rule only checks the GM. The root can then no longer be deleted (its delete rule reads the group), and the members' `groupIds` keep the group until each member removes it. `deleteGroup` writes all of it in one batch, so the app is not affected. To enforce in the rules with the group lifecycle (9).
 - `regenerateInvitation` checks that the new code is free with a plain read, not atomically (the collision probability is negligible). Two simultaneous regenerations can leave one valid invitation that the group no longer knows.
 - A refused write (`PERMISSION_DENIED`) during an invitation operation is mapped to a generic error (`NETWORK` for a join, `NOT_GAME_MASTER` for create and regenerate), because the real cause is not known to the client.
+- Deleting an image document, or a folder holding images, with `WorkspaceRepository.deleteFile` removes only the documents: the pictures stay in Storage, readable by their owner only (1.9). `ImageRepository.deleteImage` deletes one image with its picture.
+- Sign-up accepts any non-blank username, while a profile requires 3 to 30 characters (1.8): a user with a shorter sign-up name must change it before saving their profile.
+- Reading a profile trusts `users/{uid}.groupIds` (1.8), so it inherits the gaps of that document. A modified client can make a GM add any user to their group without an invitation code (see the `users/{userId}` gap above), and a group deleted without `deleteGroup` stays in its members' `groupIds`: in both cases, these users can read each other's profiles. Accepted: a profile holds only what a user chooses to show. Closed together with those gaps.
 ---
 ---
 *Note: The structure and technical constraints detailed in this document were formulated with the help of Claude Sonnet 5.5.*
+
+*Sections 1.9 (images) and 1.10 (planned sessions) were written with the help of Claude Opus 5.5.*
