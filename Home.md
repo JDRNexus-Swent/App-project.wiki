@@ -12,10 +12,12 @@
 
 The M2 APK is in the Artifacts section (`jdrnexus-debug-apk`) of this GitHub Actions run on `main`: [Demo APK run 43344045340](https://github.com/JDRNexus-Swent/App-project/actions/runs/43344045340) (commit `f7ae452`).
 
-## Architecture Diagram (M2)
+## Architecture Diagram (M3)
 
-![JDRNexus app architecture, M2](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/jdrnexus-architecture-m2.png)
+![JDRNexus app architecture, M3](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/jdrnexus-architecture-m3.png)
 
-Drawn from `main` at `0a21dbb` (13 Nov 2026). Arrows mean "depends on". Dashed boxes and arrows are planned (profile, notifications, soundboard); dotted boxes are built but not used by the app yet; the red dashed box is the planned `DiceRepository` interface (#170); red arrows are places where a class uses a Firebase or Android class directly instead of its interface.
+Drawn from `main` at `055431e` (10 Dec 2026) together with the pull requests merged for M3: session reminders, the GM join notification, joining a group from the Map, deleting in Files and leaving a group. Arrows mean "depends on". Each ViewModel card names its main repositories; in a column with several repositories, the implementations are in the same order.
 
-To update it, download [`jdrnexus-architecture-m2.excalidraw`](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/jdrnexus-architecture-m2.excalidraw) and open it on [excalidraw.com](https://excalidraw.com), or edit [`create_m2_excalidraw.py`](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/create_m2_excalidraw.py) and run it again. Then replace the PNG in the wiki's `architecture/` folder.
+To update it, download [`jdrnexus-architecture-m3.excalidraw`](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/jdrnexus-architecture-m3.excalidraw) and open it on [excalidraw.com](https://excalidraw.com), or edit [`create_m3_excalidraw.py`](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/create_m3_excalidraw.py) and run it again. Then replace the PNG in the wiki's `architecture/` folder.
+
+Earlier version: [M2 architecture diagram](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/jdrnexus-architecture-m2.png) (13 Nov 2026, with its [Excalidraw source](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/jdrnexus-architecture-m2.excalidraw)).
