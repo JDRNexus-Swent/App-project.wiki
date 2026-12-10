@@ -49,10 +49,11 @@ def card_height(title, body, w):
     return 14 + len(title.split('\n')) * ts * 1.3 + 6 + len(body.split('\n')) * BODY * 1.3 + 14
 
 
-def card(x, y, w, title, body, color):
+def card(x, y, w, title, body, color, planned=False):
     group = f'g{len(elements)+1}'
     h = card_height(title, body, w)
-    box = base('rectangle', x, y, w, h, backgroundColor=color, roundness={'type': 3}, groupIds=[group])
+    box = base('rectangle', x, y, w, h, backgroundColor='#ffffff' if planned else color, roundness={'type': 3},
+               groupIds=[group], strokeStyle='dashed' if planned else 'solid')
     ts = fit(title, w - 24, TITLE)
     txt(x + 12, y + 14, title, ts, width=w - 24, align='center', group=group)
     ty = y + 14 + len(title.split('\n')) * ts * 1.3 + 6
@@ -60,7 +61,7 @@ def card(x, y, w, title, body, color):
     return box
 
 
-def arrow(a, b, via=None, af=.5, bf=.5, start=None, end=None, bind=True, dot=False):
+def arrow(a, b, via=None, af=.5, bf=.5, start=None, end=None, bind=True, dot=False, dashed=False):
     """Arrow from the bottom of [a] to the top of [b], through the optional [via] points."""
     start = start or [a['x'] + a['width'] * af, a['y'] + a['height'] + 6]
     finish = end or [b['x'] + b['width'] * bf, b['y'] - 6]
@@ -68,7 +69,8 @@ def arrow(a, b, via=None, af=.5, bf=.5, start=None, end=None, bind=True, dot=Fal
     rel = [[x - start[0], y - start[1]] for x, y in pts]
     xs_, ys_ = [p[0] for p in pts], [p[1] for p in pts]
     kwargs = dict(points=rel, startArrowhead='dot' if dot else None, endArrowhead='arrow',
-                  roundness=None if via else {'type': 2}, elbowed=False, strokeColor=INK, strokeWidth=1.5)
+                  roundness=None if via else {'type': 2}, elbowed=False, strokeColor=INK, strokeWidth=1.5,
+                  strokeStyle='dashed' if dashed else 'solid')
     if bind:
         kwargs['startBinding'] = {'elementId': a['id'], 'focus': 0, 'gap': 6, 'fixedPoint': [af, 1]}
         kwargs['endBinding'] = {'elementId': b['id'], 'focus': 0, 'gap': 6, 'fixedPoint': [bf, 0]}
@@ -92,11 +94,13 @@ screens = [
     [('Profile', 'ProfileScreen\npicture, username, bio, stats')],
     [('Files & editors', 'PersonalSpaceScreen\nEditFileCharacter, EditFileLore\nImageViewerScreen'),
      ('Document search', 'DocumentSearchScreen')],
-    [('Campaigns', 'GameManagementScreen\nGroupManagementScreen\nPlanSessionScreen')],
+    [('Group cover image', 'the GM picks a cover,\nshown on Home\nplanned · #519', True),
+     ('Campaigns', 'GameManagementScreen\nGroupManagementScreen\nPlanSessionScreen')],
     [('Group workspace', 'GroupWorkspaceScreen\nshared files of a group')],
     [('Game screens', 'GameScreenGM\nGameScreenPlayer')],
     [('Soundboard', 'SoundboardScreen\nSoundboardEditScreen')],
-    [('Nearby games', 'MapScreen')],
+    [('City search', 'search box with suggestions\nplanned · #182', True),
+     ('Nearby games', 'MapScreen')],
     [('Dice', 'DiceOfflineScreen\n3D die, listens to a\nShakeDetector')],
     [('Notifications', 'NotificationScreen\nbell on Home and Campaigns')],
 ]
@@ -127,17 +131,17 @@ repositories = [
     [('ProfileRepository', 'profile, picture, stats')],
     [('WorkspaceRepository', 'folders, characters, lore'),
      ('ImageRepository', 'upload and show images')],
-    [('GroupRepository', 'groups, members, invites,\njoin, leave'),
+    [('GroupRepository', 'groups, members, invites,\njoin, leave; planned: cover'),
      ('PlannedSessionRepository', 'next session of a group')],
     [('ConnectivityRepository', 'online or offline\n(offline mode, 10 ViewModels)')],
     [('GameSessionRepository', 'combat, NPCs, activities')],
     [('SoundboardRepository', 'sounds of a user'),
      ('SoundboardPlayer', 'plays a sound')],
     [('MapRepository', 'map sessions'),
-     ('MapLocationRepository', 'device location')],
+     ('MapLocationRepository', 'device location;\nplanned: city suggestions')],
     [('DiceRepository', 'group rolls'),
      ('ShakeDetector', 'shake events')],
-    [('NotificationRepository', 'list, mark read, create'),
+    [('NotificationRepository', 'list, mark read, create;\nplanned: push token'),
      ('SessionReminderScheduler', 'schedules reminders')],
 ]
 implementations = [
@@ -169,7 +173,13 @@ txt(200, 12, 'JDRNexus — App architecture · M3', 36, width=1400)
 txt(200, 64, 'Arrows mean “depends on” · Each ViewModel card names its main repositories · '
              'In a column with several repositories, the implementations are in the same order', 18, width=2400)
 
-y = 120
+for i, (label, planned) in enumerate((('implemented', False), ('planned', True))):
+    lx = 200 + i * 220
+    base('rectangle', lx, 100, 34, 22, backgroundColor='#ffffff', roundness={'type': 3},
+         strokeStyle='dashed' if planned else 'solid')
+    txt(lx + 42, 100, label, 16, width=160)
+
+y = 150
 rows = []
 bands = [('Screens', 'UI layer', screens, GREEN), ('ViewModels', 'UI state', viewmodels, LIGHT_GREEN),
          ('Repository', 'interfaces', repositories, BLUE), ('Implementations', 'Firebase / Android', implementations, LAVENDER)]
@@ -185,7 +195,7 @@ for (label, sub, cells, color), band_color in zip(bands, band_colors):
     for x, cell in zip(xs, cells):
         cy, stack = y + PAD, []
         for c in cell:
-            box = card(x, cy, W, c[0], c[1], color)
+            box = card(x, cy, W, c[0], c[1], color, planned=len(c) > 2)
             stack.append(box)
             cy += box['height'] + STACK_GAP
         row.append(stack)
@@ -194,7 +204,11 @@ for (label, sub, cells, color), band_color in zip(bands, band_colors):
 
 # Data sources & device services
 src_y = y
-base('rectangle', BAND_X, src_y, BAND_W, 140, backgroundColor='#fffaf0', strokeColor='#cad1da', roughness=.5,
+PUSH = ('Push notifications · planned · #287', 'a new notification triggers a Cloud Function, which sends it\n'
+        'through Firebase Cloud Messaging to the phone, even with the app closed')
+push_y = src_y + 16 + 124 + 24
+src_h = push_y + card_height(*PUSH, xs[GS] + W - xs[CG]) + 16 - src_y
+base('rectangle', BAND_X, src_y, BAND_W, src_h, backgroundColor='#fffaf0', strokeColor='#cad1da', roughness=.5,
      roundness={'type': 3})
 txt(16, src_y + 18, 'Data sources', 24, width=175)
 txt(16, src_y + 52, '& device services', 17, width=180)
@@ -208,6 +222,8 @@ phone = card(xs[SB], src_y + 16, W, 'Phone storage + speaker', 'Room database, a
 gps = card(xs[MP], src_y + 16, W, 'GPS + Google Maps', 'location services, Maps SDK', YELLOW)
 accel = card(xs[DI], src_y + 16, W, 'Accelerometer', 'device motion sensor', YELLOW)
 android = card(xs[NO], src_y + 16, W, 'Android system', 'WorkManager, notifications,\nConnectivityManager', YELLOW)
+
+push = card(xs[CG], push_y, xs[GS] + W - xs[CG], *PUSH, YELLOW, planned=True)
 
 S, V, R, I = rows
 
@@ -260,6 +276,12 @@ conn = I[GW][0]
 ly = android['y'] - 64
 tx = android['x'] + W * .25
 arrow(conn, android, via=[[conn['x'] + W * .5, ly], [tx, ly]], bf=.25)
+# Planned push notifications: Firestore triggers the function; the push reaches the phone's notifications.
+arrow(firestore, push, af=(push['x'] + push['width'] / 2 - firestore['x']) / firestore['width'], dashed=True)
+py = push['y'] + push['height'] / 2
+ax = android['x'] + W * .5
+arrow(push, android, start=[push['x'] + push['width'] + 6, py], via=[[ax, py]],
+      end=[ax, android['y'] + android['height'] + 6], bind=False, dashed=True)
 
 doc = {'type': 'excalidraw', 'version': 2, 'source': 'https://excalidraw.com', 'elements': elements,
        'appState': {'viewBackgroundColor': '#ffffff', 'gridSize': None}, 'files': {}}

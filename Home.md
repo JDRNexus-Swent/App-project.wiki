@@ -16,7 +16,7 @@ The M2 APK is in the Artifacts section (`jdrnexus-debug-apk`) of this GitHub Act
 
 ![JDRNexus app architecture, M3](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/jdrnexus-architecture-m3.png)
 
-Drawn from `main` at `055431e` (10 Dec 2026) together with the pull requests merged for M3: session reminders, the GM join notification, joining a group from the Map, deleting in Files and leaving a group. Arrows mean "depends on". Each ViewModel card names its main repositories; in a column with several repositories, the implementations are in the same order.
+Drawn from `main` at `055431e` (10 Dec 2026) together with the pull requests merged for M3: session reminders, the GM join notification, joining a group from the Map, deleting in Files and leaving a group. Arrows mean "depends on". Each ViewModel card names its main repositories; in a column with several repositories, the implementations are in the same order. Dashed boxes and arrows are planned: push notifications outside the app (#287), city search on the Map (#182) and a group cover image chosen by the GM (#519).
 
 To update it, download [`jdrnexus-architecture-m3.excalidraw`](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/jdrnexus-architecture-m3.excalidraw) and open it on [excalidraw.com](https://excalidraw.com), or edit [`create_m3_excalidraw.py`](https://raw.githubusercontent.com/wiki/JDRNexus-Swent/App-project/architecture/create_m3_excalidraw.py) and run it again. Then replace the PNG in the wiki's `architecture/` folder.
 
