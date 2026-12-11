@@ -77,6 +77,7 @@ Files (Personal Space) ──► Search (personal)          (🔍)
                        ──► ←, [tabs]                  (← goes up one folder first)
 
 Search (personal) ──► Character editor / Lore editor  (a document result)
+                  ──► Image viewer                    (an image result)
                   ──► Files, opened in that folder    (a folder result)
                   ──► ←
 
@@ -102,10 +103,11 @@ Group Workspace ──► Group Search                      (🔍)
                 ──► ←, [tabs]                         (← goes up one folder first)
 
 Group Search ──► Character editor / Lore editor       (a document result)
+             ──► Image viewer                         (an image result)
              ──► Group Workspace, opened in that folder (a folder result)
              ──► ←
 
-Character editor ──► ←                                (also after Save)
+Character editor ──► ←                                (also after Save; asks first if changes are unsaved)
 Lore editor      ──► ←                                (also after Save)
 Image viewer     ──► ←
 
@@ -317,9 +319,11 @@ Your private files. The title is "Personal Space", or the name of the folder you
 | &nbsp;&nbsp;**New folder** | Dialog: type a **Folder name** → **Create** (makes the folder in the current folder) or **Cancel**. An empty name → "Folder name cannot be empty." |
 | &nbsp;&nbsp;**New character sheet** | Creates a character sheet called **"New character"** in the current folder and opens the **Character editor**. |
 | &nbsp;&nbsp;**New lore sheet** | Creates a lore sheet called **"New lore"** in the current folder and opens the **Lore editor**. |
-| &nbsp;&nbsp;**New image** | Opens the Android photo picker. The picture is uploaded into the current folder, named after its file (without the extension). See "Image uploads" below. |
+| &nbsp;&nbsp;**New image** | Opens the Android photo picker. After you pick a picture, a dialog asks for its name, then it is uploaded into the current folder. See "Image uploads" below. |
 
 **Image uploads** (same in the Group Workspace)
+
+- After the pick, "**Name the image**" asks for a **Name**: filled with the file name when Android gives one, empty when it only gives a number. **Upload** uploads it (as "Image" if the name is left blank); it is disabled offline, with the "Needs a connection" hint. **Cancel** or ✕ uploads nothing. The dialog and what you typed survive a rotation.
 
 - A bar shows "Uploading image… N%" while it runs. A second upload cannot start meanwhile.
 - Only **JPEG, PNG and WebP** pictures of **10 MB or less**. Errors appear in a snackbar: "This image is over 10 MB.", "Only JPEG, PNG and WebP images can be added.", "The upload failed: check your connection and try again.", …
@@ -342,11 +346,11 @@ The same screen opens from Personal Space (it searches your files) and from a Gr
 
 | Element | What happens |
 |---|---|
-| **Search field** (top bar) | Gets focus and the keyboard opens automatically. Results update **as you type** (after a 250 ms pause). It matches **folders, character sheets and lore notes** by name, ignoring case. **Images are not searched.** Ranking: exact match first, then names that start with the query, then names with a word that starts with it, then the rest. |
+| **Search field** (top bar) | Gets focus and the keyboard opens automatically. Results update **as you type** (after a 250 ms pause). It matches **folders, character sheets, lore notes and images** by name, ignoring case. Ranking: exact match first, then names that start with the query, then names with a word that starts with it, then the rest. |
 | **✕** in the field | Clears the query. |
 | Keyboard **Search** key | Closes the keyboard. |
 | **Result card** | Shows the type, the name and **the folder path** where it lives ("Personal Space", or the group's name, if it is at the root). |
-| Tap a **document** | Opens the matching editor. |
+| Tap a **document** | Opens the matching editor, or the **Image viewer** for an image. |
 | Tap a **folder** | Goes back to the Personal Space or Group Workspace **opened inside that folder**, with the full breadcrumb, so ← walks back up through its parent folders. |
 | **←** | Back. |
 
@@ -367,7 +371,7 @@ Opens when you tap a character card or create a new character.
 | **Actions** (*N actions*) | One card per action: **Action** name, **Description** (multi-line), **✕** to remove it. An empty name → "Action name cannot be empty." |
 | **New action** box | **New action name** + **New action description** → **Confirm new action**. |
 | **Save** | Saves the sheet. The button shows a spinner while saving, then **"Saved"**, and the screen closes (back to where you came from). |
-| **←** | Leaves **without saving**, with no warning. |
+| **←** / Android back | With no unsaved change, leaves at once. With unsaved changes (the sheet differs from its last saved version, or a new stat or action is typed but not confirmed), asks "**Discard changes?** Your unsaved changes to this sheet will be lost." → **Discard** (leaves without saving) / **Keep editing**. Back is ignored while a save runs. |
 
 **Read-only mode:** when the file was opened from a group workspace and you are **not its owner**, every field and button is disabled (you can only view it). Saving would give "You cannot edit a file you do not own."
 
@@ -490,7 +494,7 @@ Opens from **Manage group** or **See group members** on a group card. The title 
 | **Leave group** *(player only)* | A red button where the GM has "Delete group". Asks "**Leave "<group>"?** You will lose access to the group and its workspace. Your documents shared with the group leave it and stay in your personal files." Once confirmed → **Campaigns**. Error: "Couldn't leave the group. Try again." (you stay). The GM cannot leave. |
 | ← | Back. |
 
-Every action is disabled offline, with the "Needs a connection" line. Errors: "Couldn't load the group." + **Retry**, "Couldn't remove the player. Try again.", "Couldn't delete the group. Try again.", "Too many shared documents to update at once. Remove some of them from the group, then try again. Nothing was changed."
+Every action is disabled offline, with the "Needs a connection" line. If the connection drops after a removal, a deletion or a departure was already saved on the phone, it says "The connection was lost. The change is saved on this device and will finish once you are back online." (shown in normal text, as it is not a failure); the change finishes when the connection returns. Errors: "Couldn't load the group." + **Retry**, "Couldn't remove the player. Try again.", "Couldn't delete the group. Try again.", "Too many shared documents to update at once. Remove some of them from the group, then try again. Nothing was changed."
 
 ---
 
@@ -661,10 +665,10 @@ Finds game sessions near you, or near a city.
 | Element | What happens |
 |---|---|
 | **Google Map** | Shows a pin for every upcoming **public** session within **50 km**, plus the **next session of each of your groups** wherever it is (in another colour, even if it is not public). Sessions that have started are hidden. When the Map opens, it points at the session that starts first. Pinch to zoom (there are no zoom buttons). |
-| **Pin** | Tap it to select the game: the pin is highlighted, the camera moves to it, and a card opens at the bottom. |
+| **Pin** | Tap it to select the game: the pin is highlighted, the camera moves to it, and a card opens at the bottom. **Swipe the card down** (past a third of its height, or a quick flick) or tap the empty map to close it; a short drag springs back. With TalkBack, the drag handle has a "Close game card" action. |
 | "You" dot | Your position, once location access is allowed. |
 | **? Help** (in the search panel, after the filter icon) | Opens a help sheet of 4 pages: **The Map** (pins), **Search and filter**, **Game card**, **Join a group**. It opens by itself the first time each account opens the Map on this phone; **Got it** closes it. |
-| **Search a city** field + 🔍 | Type a city → search. The keyboard stays open after Search and can hide the status box, such as "City not found.". The map recentres there and lists the games around it. Errors: "Enter a city name.", "City not found.", "Unable to search for this city. Check your connection and try again." |
+| **Search a city** field + 🔍 | Type a city → search. Searching (with the keyboard key or 🔍) closes the keyboard so the result is visible; tap the field to reopen it. The map recentres there and lists the games around it. Errors: "Enter a city name.", "City not found.", "Unable to search for this city. Check your connection and try again." |
 | **Filter icon** | Shows the **Only games with open seats** switch, which applies at once. |
 | 📍 **Use device location** | Asks for location permission (if needed) and centres the map on you. If you refuse → "Location permission was denied." |
 | **Game card** ("NEARBY ADVENTURE", or "YOUR GROUP" for one of your groups) | "N seats open", title, "GM <name>", **distance** ("x km from you" / "from <city>"), **date & time** ("Saturday, Oct 10 · 7:00 PM"). |
@@ -691,8 +695,6 @@ Finds game sessions near you, or near a city.
 | Map | A player the GM removed can join again from the Map while the game is listed with a free seat. |
 | Home | The Upcoming sessions cards do nothing when tapped. |
 | Manage group | The GM cannot leave the group or hand it over. |
-| Search | Images are not searchable. |
-| Personal space / Workspace | A picked image is named after Android's media id (e.g. "1000012345") rather than a name you choose. |
-| Character editor | ← leaves without saving and without warning; the Lore editor too. |
+| Lore editor | ← leaves without saving and without warning (the Character editor asks first). |
 | Notifications | The "New player" notification is created by the joining player's phone, not by the server, so a modified app could send a fake one to members of its own group. |
 
