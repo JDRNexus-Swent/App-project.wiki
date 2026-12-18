@@ -55,7 +55,8 @@ Sign Up ──► Home                                      (account created)
 Home ──► Profile                                      (👤)
      ──► Notifications                                (🔔)
      ──► Dice Roller                                  (Dice tool; rolls not saved)
-     ──► Soundboard                                   (Soundboard tool)
+     ──► Soundboard (playback)                        (Soundboard tool, if a board was opened since sign-in)
+     ──► Soundboard list                              (Soundboard tool, otherwise)
      ──► Map                                          (Near you: "See more")
      ──► Campaigns                                    (no-group card: "Go to Campaigns")
      ──► Campaigns, at a group's card                 (Recent groups: Manage)
@@ -94,7 +95,8 @@ Manage group / Group members ──► Campaigns            (after Delete group,
                              ──► ←, [tabs]
 
 Plan session ──► ←                                    (also after Save or Cancel session)
-             ──► [tabs]
+             ──► [tabs]                               (asks before discarding changes)
+             (Pick on map opens a full-screen map inside the same screen)
 
 Group Workspace ──► Group Search                      (🔍)
                 ──► Character editor                  (character card, Create → Character)
@@ -108,10 +110,11 @@ Group Search ──► Character editor / Lore editor       (a document result)
              ──► ←
 
 Character editor ──► ←                                (also after Save; asks first if changes are unsaved)
-Lore editor      ──► ←                                (also after Save)
+Lore editor      ──► ←                                (also after Save; asks first if changes are unsaved)
 Image viewer     ──► ←
 
 GM Session screen ──► Dice Roller                     (🎲; rolls saved to the group)
+                  ──► Soundboard (playback) or Soundboard list (🎵 in the top bar, as on Home)
                   ──► ←, [tabs]
                   (a group document opens in a reader inside the same screen)
 
@@ -121,10 +124,15 @@ Player Session screen ──► Dice Roller                 (Roll on a stat; mod
 
 Dice Roller ──► ←                                     (✕)
 
-Soundboard ──► Soundboard editor                      (Edit soundboard)
-           ──► ←, [tabs]
+Soundboard list ──► Soundboard (playback)             (tap a board)
+                ──► Soundboard editor                 (✏️ on a board, or ＋ / New soundboard)
+                ──► ←, [tabs]
 
-Soundboard editor ──► Soundboard                      (Save soundboard, or ←)
+Soundboard (playback) ──► Soundboard editor           (Edit soundboard)
+                      ──► Soundboard list             (list icon in the top bar)
+                      ──► ←, [tabs]
+
+Soundboard editor ──► ← (the list or the playback)    (Save soundboard, or ←)
                   ──► [tabs]                          (asks before discarding changes)
 
 Map ──► [tabs]                                        (the only way out of the Map)
@@ -162,7 +170,7 @@ Most screens have a bar with four tabs at the bottom:
 
 The tab that belongs to the current screen is highlighted. Tapping **Campaigns**, **Files** or **Map** always opens a fresh copy of that tab directly on top of Home, even when you are already on it: the back stack is always Home, or Home → tab. So tapping **Files** inside a folder takes you back to the root of your personal space.
 
-Some screens highlight a tab they are not the main page of: Notifications, the Soundboard, its editor, Plan session, the game screens and the group workspace highlight **Campaigns**, and Profile highlights **Home**. The Dice Roller and the Image viewer have no bottom bar.
+Some screens highlight a tab they are not the main page of: Notifications, the Soundboard list, the Soundboard, its editor, Plan session, the game screens and the group workspace highlight **Campaigns**, and Profile highlights **Home**. The Dice Roller and the Image viewer have no bottom bar.
 
 ### Top bar (shared)
 
@@ -197,7 +205,7 @@ It shows "Welcome new adventurer." and "Sign up to start your adventure".
 
 | Element | What happens |
 |---|---|
-| **Username** | Required. If left blank → "Enter a username." |
+| **Username** | Required, **3 to 30 characters** (spaces around it ignored). Errors: "Enter a username.", "The username needs at least 3 characters.", "The username holds at most 30 characters." |
 | **Email address** | Must be a valid email. |
 | **Password** | At least **6 characters** ("Password must be at least 6 characters."). The eye icon shows or hides it. |
 | **Register →** | Creates the account. A spinner shows while it works. On success → **Home**. If the email is taken → "An account with this email address already exists." |
@@ -221,7 +229,7 @@ The hub after login. The top bar shows "JDRNexus".
 
 | Section | What it shows |
 |---|---|
-| **Upcoming sessions** | The next planned session of your groups, soonest first, **at most 3**. Each card shows the group's picture with your role, the group name, the date and time, and the place. With several cards the row can be swiped (the next card peeks out). The cards do nothing when tapped. Other states: "Loading your sessions…", "No session planned", "Couldn't load upcoming sessions". |
+| **Upcoming sessions** | The next planned session of your groups, soonest first, **at most 3**. Each card shows the group's **cover** (chosen by the GM, else a default picture) with your role, the group name, the date and time, and the place. With several cards the row can be swiped (the next card peeks out). The cards do nothing when tapped. Other states: "Loading your sessions…", "No session planned", "Couldn't load upcoming sessions". |
 | **Adventures near you** | Up to **3 open adventures within 10 km** (public sessions with at least one free seat, your own groups' included), closest first, each with its title, "GM <name>" and "x km from you". Home never asks for location access itself. Other states: "Allow location access to see nearby adventures." (the Map asks for it), "Connect to see nearby adventures." (offline), "No adventures within 10 km", "Couldn't get your location" / "Couldn't load adventures near you" + **Retry**. A **See more** chip (map icon) under the section, in every state, opens the **Map**. |
 | **Recent groups** | Up to 3 groups you opened recently (with Play or Enter workspace on Campaigns, or Manage here), newest first, then your other groups in Campaigns order. Each row shows the name, your role and a **Manage** button, which opens Campaigns scrolled to that group's card with a fading gold border; from there **Play** opens the game session. The phone remembers the last 10 groups opened per account, and skips groups you have left. A placeholder shows while it loads. |
 
@@ -234,7 +242,7 @@ The hub after login. The top bar shows "JDRNexus".
 | Button | What happens |
 |---|---|
 | 🎲 **Dice** | Opens the **Dice Roller** (rolls are not saved anywhere). |
-| 🎵 **Soundboard** | Opens the **Soundboard**. |
+| 🎵 **Soundboard** | Opens the soundboard you last opened since signing in (still playing), or the **Soundboard list** if none. |
 
 The personal space is opened with the **Files** tab of the bottom bar.
 
@@ -262,7 +270,7 @@ Opens from the bell on Home or on Campaigns.
 
 | Element | What happens |
 |---|---|
-| Notification list | Group invitations, membership changes, campaign updates, "**New player**" (sent to the GM: "<player> joined <group>.") and **session reminders** (with a calendar icon), each with how long ago it arrived ("Just now", …). Unread items are marked **Unread**. |
+| Notification list | Group invitations, membership changes, campaign updates, "**New player**" (sent to the GM: "<player> joined <group>.", or "A new player joined <group>." when the player has no name) and **session reminders** (with a calendar icon), each with how long ago it arrived ("Just now", …). Unread items are marked **Unread**. |
 | **Tap a notification** | Marks it as read and opens what it is about. An **invitation** opens **Campaigns** (where you join with the code). A **membership change**, **campaign update**, **New player** or **session reminder** opens that group's **Group Workspace**. |
 | **Mark as read** (on a row) | Marks only that notification as read. |
 | **Mark all as read** icon (top bar, disabled when nothing is unread) | Asks "Mark all notifications as read?" → **Mark all** / **Cancel**. |
@@ -290,12 +298,14 @@ Your private files. The title is "Personal Space", or the name of the folder you
 | Card | Icon | Tap |
 |---|---|---|
 | **FOLDER** | 📁 + › | Opens the folder. The breadcrumb and title update. |
-| **CHARACTER SHEET** | 👤 | Opens the **Character editor**. |
-| **TEXT DOCUMENT** (lore) | 📖 | Opens the **Lore editor**. A preview of the content appears under the name. |
+| **CHARACTER** | 👤 | Opens the **Character editor**. |
+| **TEXT** (lore) | 📖 | Opens the **Lore editor**. A preview of the content appears under the name. |
 | **IMAGE** | 🖼 | Opens the **Image viewer**. |
-| ✏️ on a folder card | | Opens **Edit folder** (rename). Type a name → **Save**, or **Cancel**. A blank name shows an error. |
+| ✏️ on a folder or image card | | Opens the rename dialog. Type a name → **Save**, or **Cancel**. A blank name shows an error. Renaming an image keeps its picture, folder and groups. |
 | ✏️ on a character or lore card | | Opens its editor. |
 | 🗑 on any card | | Deletes the item, after a confirmation (below). Group roots have no buttons. |
+
+**Names:** file and folder names are limited to **50 characters**, with an "n/50" counter under every name field (new folder, rename, image name, character name, lore title). Longer names saved earlier are kept. A name too long for its card ends with "…".
 
 **Delete**
 
@@ -349,7 +359,7 @@ The same screen opens from Personal Space (it searches your files) and from a Gr
 | **Search field** (top bar) | Gets focus and the keyboard opens automatically. Results update **as you type** (after a 250 ms pause). It matches **folders, character sheets, lore notes and images** by name, ignoring case. Ranking: exact match first, then names that start with the query, then names with a word that starts with it, then the rest. |
 | **✕** in the field | Clears the query. |
 | Keyboard **Search** key | Closes the keyboard. |
-| **Result card** | Shows the type, the name and **the folder path** where it lives ("Personal Space", or the group's name, if it is at the root). |
+| **Result card** | The same card as in the workspaces (type icon and label, name, › on folders), with **the folder path** where it lives under the name ("Personal Space", or the group's name, if it is at the root). It has no ✏️ / 🗑 buttons. |
 | Tap a **document** | Opens the matching editor, or the **Image viewer** for an image. |
 | Tap a **folder** | Goes back to the Personal Space or Group Workspace **opened inside that folder**, with the full breadcrumb, so ← walks back up through its parent folders. |
 | **←** | Back. |
@@ -364,14 +374,15 @@ Opens when you tap a character card or create a new character.
 
 | Section | Elements & behaviour |
 |---|---|
-| **Character name** | Editable text. |
+| **Character name** | Editable text, up to 50 characters (with a counter). |
 | **Current HP / Max HP** | Number fields. What you type is kept as typed while you edit. Errors: "Current HP must be a non-negative number.", "Maximum HP must be a non-negative number.", "Current HP cannot exceed maximum HP." |
-| **Stats** (*N stats*) | One row per stat: **Stat name** + **Value** (decimal) + **✕** to remove it. Errors: "Stat name cannot be empty.", "Stat value must be a finite number." |
-| **New stat** box | Fill in **New stat name** + **New stat value** → **Confirm new stat** adds it to the list. |
+| **Stats** (*N stats*) | One row per stat: **Stat name** + **Value** (decimal) + **✕** to remove it. Errors show while you type: "Stat name cannot be empty.", "Stat value must be a finite number." (a wrong value goes back to the last valid one when you leave the field). |
+| **Add stat** | Adds an empty stat row at the end, scrolls to it and puts the cursor in its name. If the last row is still empty, it goes to that row instead of adding another. |
 | **Actions** (*N actions*) | One card per action: **Action** name, **Description** (multi-line), **✕** to remove it. An empty name → "Action name cannot be empty." |
-| **New action** box | **New action name** + **New action description** → **Confirm new action**. |
+| **Add action** | Adds an empty action card the same way. |
+| Empty rows | A stat or action left completely empty shows no error, is not saved and does not count as an unsaved change. A row with a value but no name blocks Save. |
 | **Save** | Saves the sheet. The button shows a spinner while saving, then **"Saved"**, and the screen closes (back to where you came from). |
-| **←** / Android back | With no unsaved change, leaves at once. With unsaved changes (the sheet differs from its last saved version, or a new stat or action is typed but not confirmed), asks "**Discard changes?** Your unsaved changes to this sheet will be lost." → **Discard** (leaves without saving) / **Keep editing**. Back is ignored while a save runs. |
+| **←** / Android back | With no unsaved change, leaves at once. With unsaved changes (the sheet differs from its last saved version), asks "**Discard changes?** Your unsaved changes to this sheet will be lost." → **Discard** (leaves without saving) / **Keep editing**. Back is ignored while a save runs. |
 
 **Read-only mode:** when the file was opened from a group workspace and you are **not its owner**, every field and button is disabled (you can only view it). Saving would give "You cannot edit a file you do not own."
 
@@ -383,11 +394,11 @@ Opens when you tap a lore card or create a new lore sheet (from the personal spa
 
 | Element | What happens |
 |---|---|
-| **Lore title** | Editable title of the note. |
+| **Lore title** | Editable title of the note, up to 50 characters (with a counter). |
 | **Sections** (*N sections*) | One card per section: **Section title** + **Content** (multi-line) + **✕** to delete. An empty title → "Section title cannot be empty." under the field. |
 | **New section** box | **Section title** + **Content** → **Confirm new section**. A blank title shows the same error instead of adding the section. The fields then reset. |
 | **Save** | Saves → "Saved" → the screen closes. What you typed is kept while it saves. |
-| **←** | Leaves without saving. |
+| **←** / Android back | Like the Character editor: with unsaved changes (a new section typed but not added counts too), asks "**Discard changes?** Your unsaved changes to this lore note will be lost." → **Discard** / **Keep editing**; otherwise leaves at once. Back is ignored while a save runs. |
 
 The same read-only rule applies as for characters.
 
@@ -405,12 +416,12 @@ Opens when you tap an **IMAGE** card in the personal space or a group workspace.
 
 ### 3.11 Campaigns (group list)
 
-The list of the campaign groups you belong to. The top bar shows the logo plus:
+The list of the campaign groups you belong to. The top bar shows the title "JDRNexus" plus:
 
 | Element | What happens |
 |---|---|
 | 👤 **Profile** (top left) | Shows your profile picture and opens **Profile**. |
-| **? Help** | Opens a **help sheet** of 3 swipeable pages (Campaigns / Roles and invitations / Workspace and play) with illustrations. Use **Next** to move on and **Got it** on the last page to close it. You can also swipe the sheet down to close it. **It opens by itself the first time each account visits Campaigns** (remembered per account, on this phone). After you close it, it only opens again when you tap ?. |
+| **? Help** | Opens a **help sheet** of 5 swipeable pages (Campaigns / Roles and invitations / Workspace and play / Manage the group / Plan the next session) with illustrations; the last two outline the button they explain on an example card. Use **Next** to move on and **Got it** on the last page to close it. You can also swipe the sheet down to close it. **It opens by itself the first time each account visits Campaigns** (remembered per account, on this phone). After you close it, it only opens again when you tap ?. |
 | 🔔 **Notifications** | Opens **Notifications**, with the same unread badge as Home's bell. ← returns to Campaigns. |
 
 **Main content**
@@ -428,7 +439,7 @@ The list of the campaign groups you belong to. The top bar shows the logo plus:
 
 **Group card** (one per group)
 
-- A coloured banner with the group's initial, a role badge (**GameMaster** ⚙ / **Player** 👤), "Your group", the group name, and "*N members*".
+- A banner: the group's **cover** if the GM chose one (fading into the card at its bottom), else a coloured banner with the group's initial. Then a role badge (**GameMaster** ⚙ / **Player** 👤), "Your group", the group name, and "*N members*".
 - An ⓘ (**Group details**) next to "N members" opens a popup with the group's name and "About the adventure": its description, or "The Game Master hasn't written a description yet." It closes with ✕, back or a tap outside.
 - When the group has a planned session, every member sees "**Next session:** <date and time> · <place>".
 - **▶ Play** opens the **game session**: the GM screen if you are the GameMaster, the Player screen otherwise.
@@ -440,7 +451,7 @@ The list of the campaign groups you belong to. The top bar shows the logo plus:
 **Create a group dialog**
 
 - Says "Gather your party. You'll be the GameMaster of this new group."
-- **Group name** field (required). If you empty it → "A group name is required."
+- **Group name** field (required, at most **50 characters**, with an "n/50" counter). If you empty it → "A group name is required."
 - **Description · Optional** field ("What is your campaign about?"), up to 500 characters, with a counter. The dialog scrolls on short screens.
 - **＋ Create group** (disabled while the name is empty or while offline) creates the group, closes the dialog and shows the success banner. If it fails, the button becomes **Retry creation** and the name is kept.
 - **Cancel** / **✕** close the dialog. They are disabled while the group is being created.
@@ -470,13 +481,15 @@ Opens from **Plan session** / **Edit session** on a group card. The title is "Pl
 | Element | What happens |
 |---|---|
 | **Date** / **Time** | Tap to open the date picker / time picker (**OK** / **Cancel**). |
-| **Place (address or city)** | Looked up when you save, to place the session on the Map. |
+| **Place (address or city)** | The name players see. Without a picked point, it is looked up when you save, to place the session on the Map. Typing a different name drops a picked point. |
+| **Pick on map** (next to the place) | Needs a place name first ("Type the place's name first."); disabled offline and while saving. Opens "**Pick the place**", a full-screen map with a pin in the centre: "Move the map to put the pin on the place." Move the map or tap a point, then **Use this place**; **Cancel** or ← keeps the previous place. It opens on the session's point, else on Switzerland, and moves to your position if location access is already allowed (it never asks). Then the field says "Placed on the map" and the button "Change on map"; the name is no longer looked up. |
 | **Free seats** | Digits only. |
 | **Show on the map** switch | Off by default. On: "Every signed-in user can see this session on the Map." |
 | **Save session** | Checks the form, saves the session and closes the screen. Disabled offline. |
 | **Cancel session** (only for a planned session) | Asks "**Cancel this session?** Your players will no longer see it, and it leaves the Map." → **Cancel session** / **Keep it**. |
+| ← / Android back / a tab | With unsaved changes, asks "**Discard changes?** Your unsaved changes to this session will be lost." → **Discard** (leaves, to the tapped tab if any) / **Keep editing**. Otherwise leaves at once. |
 
-Errors: "Choose a date.", "Choose a time.", "The session must start in the future.", "Enter a place.", "This place could not be found.", "Enter the number of free seats.", "Couldn't save the session. Try again.", "Couldn't load the session." + **Retry**, … While a save or a cancel runs, every control and back are disabled.
+Errors: "Choose a date.", "Choose a time.", "The session must start in the future.", "Enter a place.", "This place could not be found.", "Address search isn't available on this phone. Use Pick on map." (on phones without address search), "Enter the number of free seats.", "Couldn't save the session. Try again.", "Couldn't load the session." + **Retry**, … While a save or a cancel runs, every control is disabled and leaving is ignored.
 
 ---
 
@@ -486,7 +499,8 @@ Opens from **Manage group** or **See group members** on a group card. The title 
 
 | Element | What happens |
 |---|---|
-| Group name + "*N members*" | Header. |
+| Group name + "*N members*" | Header. A long name takes at most 2 lines; member names take one, ending with "…". |
+| **Choose cover** *(GM only)* | Shows the current cover (or the default picture) and opens "**Group cover**": "Shown on Home's upcoming session card. Choose one of the group's images that players can see." It lists the group's visible images (thumbnail, name, ✓ on the current one) and **Remove cover**. Tapping one saves it and closes the picker. "No cover yet: the default picture is shown." / "The group's files have no image that players can see. Add one there first." Error: "Couldn't save the cover. Try again.". An image later hidden, removed or deleted stops being shown as the cover. |
 | **Member cards** | One per member, with their **profile picture** (or a default avatar), their **username** and a **GameMaster / Player** badge. The GM is listed first. A member without a username shows as "Member" + the start of their user ID. |
 | **Remove** *(GM only, on each player)* | Asks "**Remove this player?** <name> will lose access to the group and its workspace." → **Remove** / **Cancel**. The player's shared documents leave the group. |
 | **Delete group** *(GM only)* | Asks "**Delete "<group>"?** The group, its workspace and its invitation code will be deleted for every member. Personal files are kept. This cannot be undone." **Delete group** deletes it and returns to **Campaigns**. **Cancel** keeps it. |
@@ -555,6 +569,7 @@ Opens from **Play** on a group where you are the GM. Top bar: "Campaign · Game 
 |---|---|
 | **Start game** | Marks the session as started (saved online). It then turns into a "**Game in progress**" pill. Disabled offline. |
 | 🎲 **round button** (bottom right) | Opens the **Dice Roller** for the group: rolls are saved to the Activity Feed. |
+| 🎵 **Soundboard** (top bar) | Opens the soundboard you last opened since signing in (still playing), or the **Soundboard list**. |
 | **✕ on each section card** | **Hides** that section. Hidden sections appear in a "**Hidden Sections**" row at the top as **+ Section name** chips. Tap a chip to bring the section back. This survives screen rotation. |
 
 Every change to the session is disabled offline, with the "Needs a connection" line; reading it stays possible.
@@ -575,7 +590,7 @@ Every change to the session is disabled offline, with the "Needs a connection" l
    - **⏹ End combat** (when active). The combatants stay listed for the next combat.
    - **Start** and **End combat** are disabled while they are being saved, so a double tap does nothing.
    - Empty: "No combatants yet. Add them from the group's character sheets."
-2. **Activity Feed**: the group's dice rolls, newest first, at most 8, formatted "*player · action (result)*". Empty: "No rolls yet." Error: "Could not load the group's rolls."
+2. **Activity Feed**: the group's dice rolls, newest first, at most 8, such as "*Mira · Rolled 3D6 with modifier 3 (14)*" ("D20" for a roll with advantage or disadvantage; "Unknown Player" for a player without a name). Empty: "No rolls yet." Error: "Could not load the group's rolls."
 3. **NPCs**: a list of non-player characters. **Tap one** to open a dialog with its information, then **Close**. Empty: "No NPCs available."
 4. **Group documents**: the group's lore and character sheets, hidden ones included, each with its type ("Lore sheet" / "Character sheet") and a **Hidden** mark when players cannot see it. **Tap one** to read it full screen, read-only (a lore's sections, or a character's HP, stats and actions); ← returns to the same place in the list. Empty: "No lore or character sheets in this group." Error: "Unable to load the group's documents." + **Retry**.
 
@@ -615,22 +630,37 @@ Opens from Home (🎲 Dice), from the GM screen or from a stat on the player scr
 | Element | What happens |
 |---|---|
 | **Dice Roller** title + **✕** | ✕ closes the screen. |
-| Selected die + **Range: min – max** pill | Shows the die you picked and the possible totals (with the modifier included). |
-| **3D die** in the centre | Animates while it rolls and then shows the face it landed on. |
-| Result text | "Tap Roll to throw your D20" → "Rolling your D20…" → "**Total: X**". |
+| Selected die + **Range: min – max** pill | Shows the die you picked and the possible totals (with the count and the modifier included). |
+| **3D die** in the centre | Animates while it rolls and then shows the die that decides the roll. The critical glow shows only when a single die decides it. |
+| Result text | "Tap Roll to throw your D20" → "Rolling your D20…" → each die's value ("Dice: 4, 6, 1", or "Advantage: 7 and 15, keeps 15") above "**Total: X**". |
 | **Die selector**: D4, D6, D8, D10, D12, D20 | Tap a tab to pick the die. D20 is the default. |
+| **− Dice +** | How many dice to roll, **1 to 10**; the total is their sum plus the modifier. |
+| **Normal / Advantage / Disadvantage** | Advantage rolls two dice and keeps the higher, Disadvantage keeps the lower. Both lock the dice count to 1. |
 | **− Modifier +** | Lowers or raises the modifier added to the roll (from −20 to +20). It starts at the stat's modifier when opened from a stat. |
 | **Shake to roll** switch | Shown only if the phone has an accelerometer. When on (the default), **shaking the phone rolls the die**. |
-| **Roll** button | Rolls the selected die. It is disabled while the animation plays. |
-| Error banner + **Dismiss** | Appears if a roll or its save fails. |
+| **Roll** button | Shows what it rolls ("ROLL 2D6+3", "ROLL D20 ADV.", "ROLL D20 DIS.") and rolls it. It and every control are disabled while the animation plays ("ROLLING…"). The count and the mode survive a rotation. |
+| Error banner + **Dismiss** | Appears if a roll's save fails: "Your roll was not shared: the connection was lost.", "Sign in again to share your roll with the group.", "Failed to sync roll." The roll itself stays shown. |
 
-In landscape the controls move to a side panel.
+In landscape the controls move to a side panel and the result text goes under the die.
 
 ---
 
 ### 3.18 Soundboard
 
-Opens from the 🎵 **Soundboard** button on Home. Header: "Campaign · Game Master / Soundboard", with ←. Everything is stored **on the device**, so it works offline.
+Everything is stored **on the device**, so it works offline. A soundboard keeps playing while you use other screens, until you sign out.
+
+**Soundboard list** ("Soundboards")
+
+Opens from the 🎵 **Soundboard** button on Home or the GM screen when no board was opened since signing in, or from the list icon on a playing board.
+
+- "*N soundboards*", then one card per board: "SOUNDBOARD", its name, "*N playlists · N sound effects*", with ✏️ (opens the editor), 🗑 and an open arrow. **Tap a card** to open it.
+- 🗑 asks "**Delete soundboard?** "<name>" and its sounds will be deleted from this device." → **Delete** / **Cancel**.
+- **＋** (bottom right) opens the editor for a new soundboard.
+- Empty: "No soundboard yet. Create one for each campaign or setting." + **New soundboard**. Loading spinner; error + **Retry**.
+
+**Soundboard (playback)**
+
+Header: "Campaign · Game Master / Soundboard", with ← and a list icon ("All soundboards") that opens the Soundboard list.
 
 | Element | What happens |
 |---|---|
@@ -648,11 +678,11 @@ States: a loading spinner. Empty: "No sounds yet. Add ambience tracks and sound 
 
 **Soundboard editor** ("Campaign · Sound Library / Edit Soundboard")
 
-- **Soundboard name** field (required: "Give the soundboard a name.").
+- **Soundboard name** field (required: "Give the soundboard a name."; at most 80 characters: "At most 80 characters.").
 - **Ambience**: playlist tabs, **Add playlist** (creates "New playlist"), a button that **removes the selected playlist**, a **Playlist name** field, the playlist's tracks (each with a name field, "Name required" if blank, and **✕**), and **Add track**, which opens the system file picker for an **mp3** and imports it. Add track is disabled until a playlist exists ("Add a playlist to add ambience tracks.").
 - **Sound effects**: **Add sound** (mp3 picker). Each effect has a name field and **✕** to remove it. "No sound effects yet" when empty.
 - **Reorder**: long-press a playlist tab and drag it; drag a track or a sound effect by its handle. With TalkBack, "Move up / Move down" (left / right for tabs) do the same.
-- **Save soundboard** saves everything and returns to the soundboard.
+- **Save soundboard** saves everything and returns to the screen it was opened from (the list or the board).
 - Leaving with unsaved changes (← or a tab) asks "**Discard changes?** Your unsaved changes and the sounds imported since the last save will be lost." → **Discard** / **Keep editing**.
 - Import errors: "Only mp3 files are supported.", "This file cannot be read as audio.", "Not enough free space on the device.", "The file can no longer be found."
 
@@ -664,11 +694,11 @@ Finds game sessions near you, or near a city.
 
 | Element | What happens |
 |---|---|
-| **Google Map** | Shows a pin for every upcoming **public** session within **50 km**, plus the **next session of each of your groups** wherever it is (in another colour, even if it is not public). Sessions that have started are hidden. When the Map opens, it points at the session that starts first. Pinch to zoom (there are no zoom buttons). |
+| **Google Map** | Shows a pin for every upcoming **public** session within **50 km**, plus the **next session of each of your groups** wherever it is (in another colour, even if it is not public). Sessions that have started are hidden. Sessions at the same place get pins spread on a small circle around it (about 50 m apart), so each can be tapped once zoomed in; distances and details use the real place. Country borders are drawn. When the Map opens, it points at the session that starts first. Pinch to zoom (there are no zoom buttons). |
 | **Pin** | Tap it to select the game: the pin is highlighted, the camera moves to it, and a card opens at the bottom. **Swipe the card down** (past a third of its height, or a quick flick) or tap the empty map to close it; a short drag springs back. With TalkBack, the drag handle has a "Close game card" action. |
-| "You" dot | Your position, once location access is allowed. |
+| "You" dot | Your position, once location access is allowed. Tapping it does nothing. |
 | **? Help** (in the search panel, after the filter icon) | Opens a help sheet of 4 pages: **The Map** (pins), **Search and filter**, **Game card**, **Join a group**. It opens by itself the first time each account opens the Map on this phone; **Got it** closes it. |
-| **Search a city** field + 🔍 | Type a city → search. Searching (with the keyboard key or 🔍) closes the keyboard so the result is visible; tap the field to reopen it. The map recentres there and lists the games around it. Errors: "Enter a city name.", "City not found.", "Unable to search for this city. Check your connection and try again." |
+| **Search a city** field + 🔍 | Type a city → search. Searching (with the keyboard key or 🔍) closes the keyboard so the result is visible; tap the field to reopen it. The map recentres there and lists the games around it. Errors: "Enter a city name.", "City not found.", "Unable to search for this city. Check your connection and try again." On a phone without address search: "Address search isn't available on this phone. Move the map to the place instead." (no Retry); the Map then loads every upcoming session, so moving the map finds games anywhere, and cards show no distance. |
 | **Filter icon** | Shows the **Only games with open seats** switch, which applies at once. |
 | 📍 **Use device location** | Asks for location permission (if needed) and centres the map on you. If you refuse → "Location permission was denied." |
 | **Game card** ("NEARBY ADVENTURE", or "YOUR GROUP" for one of your groups) | "N seats open", title, "GM <name>", **distance** ("x km from you" / "from <city>"), **date & time** ("Saturday, Oct 10 · 7:00 PM"). |
@@ -695,6 +725,5 @@ Finds game sessions near you, or near a city.
 | Map | A player the GM removed can join again from the Map while the game is listed with a free seat. |
 | Home | The Upcoming sessions cards do nothing when tapped. |
 | Manage group | The GM cannot leave the group or hand it over. |
-| Lore editor | ← leaves without saving and without warning (the Character editor asks first). |
 | Notifications | The "New player" notification is created by the joining player's phone, not by the server, so a modified app could send a fake one to members of its own group. |
 
